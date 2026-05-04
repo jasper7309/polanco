@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Polanco Exotic Cars — Lead Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #080F1C;
+    --surface: #0F1A2E;
+    --card: #131F35;
+    --border: rgba(255,255,255,0.07);
+    --gold: #C9960C;
+    --gold-dim: rgba(201,150,12,0.12);
+    --text: #F0EDE8;
+    --muted: rgba(240,237,232,0.45);
+    --hint: rgba(240,237,232,0.25);
+    --red: #E05252;
+    --red-dim: rgba(224,82,82,0.12);
+    --amber: #E09840;
+    --amber-dim: rgba(224,152,64,0.12);
+    --green: #4CAF8A;
+    --green-dim: rgba(76,175,138,0.12);
+    --blue: #4A90D9;
+    --blue-dim: rgba(74,144,217,0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px 24px 32px;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-left { display: flex; align-items: center; gap: 14px; }
+  .logo {
+    width: 44px; height: 44px; border-radius: 10px;
+    background: var(--gold);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: 16px; color: #080F1C; flex-shrink: 0;
+  }
+  .brand-name { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: var(--text); }
+  .brand-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .topbar-right { display: flex; align-items: center; gap: 20px; }
+  .live-badge {
+    display: flex; align-items: center; gap: 7px;
+    background: rgba(76,175,138,0.1);
+    border: 1px solid rgba(76,175,138,0.25);
+    border-radius: 20px; padding: 6px 14px;
+    font-size: 13px; color: var(--green);
+  }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+
+  /* FILTER */
+  .filter-row { display: flex; gap: 8px; margin-bottom: 22px; }
+  .fb {
+    font-size: 13px; font-weight: 500; padding: 8px 18px;
+    border-radius: 8px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); cursor: pointer;
+    transition: all 0.18s;
+  }
+  .fb:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+  .fb.active { background: var(--gold); color: #080F1C; border-color: var(--gold); font-weight: 600; }
+
+  /* METRICS */
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .metric {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 22px 24px;
+    position: relative; overflow: hidden;
+  }
+  .metric::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--accent-color, var(--gold));
+    border-radius: 14px 14px 0 0;
+  }
+  .metric-label { font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 10px; }
+  .metric-val { font-family: 'Syne', sans-serif; font-size: 40px; font-weight: 800; color: var(--text); line-height: 1; margin-bottom: 8px; }
+  .metric-change { font-size: 13px; }
+  .up { color: var(--green); }
+  .dn { color: var(--red); }
+
+  /* MAIN GRID */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* CARD */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 24px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 600;
+    color: var(--text); margin-bottom: 20px;
+  }
+
+  /* BAR CHART */
+  .bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-label { font-size: 14px; color: var(--text); min-width: 120px; font-weight: 400; }
+  .bar-track { flex: 1; background: rgba(255,255,255,0.06); border-radius: 4px; height: 12px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.8s ease; }
+  .bar-num { font-size: 14px; font-weight: 600; color: var(--text); min-width: 26px; text-align: right; }
+
+  /* CHANNEL */
+  .ch-row { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  .ch-row:last-child { margin-bottom: 0; }
+  .ch-icon {
+    width: 36px; height: 36px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; flex-shrink: 0;
+  }
+  .ch-label { font-size: 14px; color: var(--text); flex: 1; }
+  .ch-track { width: 100px; background: rgba(255,255,255,0.06); border-radius: 4px; height: 8px; overflow: hidden; }
+  .ch-fill { height: 100%; border-radius: 4px; }
+  .ch-pct { font-size: 15px; font-weight: 600; color: var(--text); min-width: 40px; text-align: right; }
+
+  /* DIVIDER */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  /* TABLE */
+  .tbl { width: 100%; border-collapse: collapse; }
+  .tbl th {
+    font-size: 11px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.08em;
+    text-align: left; padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tbl td {
+    font-size: 14px; color: var(--text);
+    padding: 14px; border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .tbl tr:last-child td { border-bottom: none; }
+  .tbl tr:hover td { background: rgba(255,255,255,0.02); }
+  .tbl td:first-child { font-weight: 500; }
+
+  /* BADGES */
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 20px; }
+  .bh { background: var(--red-dim); color: var(--red); }
+  .bw { background: var(--amber-dim); color: var(--amber); }
+  .bn { background: rgba(255,255,255,0.06); color: var(--muted); }
+  .bc { background: var(--green-dim); color: var(--green); }
+
+  /* ALERTS */
+  .alert-item { display: flex; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
+  .alert-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .adot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+  .a-title { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+  .a-sub { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .a-time { font-size: 12px; color: var(--hint); margin-top: 4px; }
+
+  /* INSIGHT */
+  .insight {
+    background: var(--gold-dim); border: 1px solid rgba(201,150,12,0.2);
+    border-radius: 10px; padding: 14px 16px; margin-top: 18px;
+    font-size: 13px; color: rgba(201,150,12,0.9); line-height: 1.65;
+  }
+  .insight b { color: var(--gold); font-weight: 600; }
+
+  @media (max-width: 768px) {
+    body { padding: 14px 14px 28px; }
+    .topbar { flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 16px; padding-bottom: 16px; }
+    .topbar-right { width: 100%; justify-content: space-between; }
+    .brand-name { font-size: 16px; }
+    .brand-sub { font-size: 12px; }
+    .filter-row { overflow-x: auto; padding-bottom: 4px; flex-wrap: nowrap; }
+    .fb { white-space: nowrap; font-size: 12px; padding: 7px 14px; flex-shrink: 0; }
+    .metrics { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .metric { padding: 16px; }
+    .metric-val { font-size: 30px; }
+    .metric-label { font-size: 11px; }
+    .metric-change { font-size: 11px; }
+    .grid2 { grid-template-columns: 1fr; gap: 12px; }
+    .grid3 { grid-template-columns: 1fr; gap: 12px; }
+    .card { padding: 18px 16px; }
+    .card-title { font-size: 14px; margin-bottom: 16px; }
+    .bar-label { font-size: 13px; min-width: 90px; }
+    .bar-num { font-size: 13px; }
+    .ch-label { font-size: 13px; }
+    .ch-pct { font-size: 13px; }
+    .ch-track { width: 70px; }
+    .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .tbl th { font-size: 10px; padding: 8px 10px; white-space: nowrap; }
+    .tbl td { font-size: 12px; padding: 11px 10px; white-space: nowrap; }
+    .badge { font-size: 11px; padding: 3px 10px; }
+    .a-title { font-size: 13px; }
+    .a-sub { font-size: 12px; }
+    .a-time { font-size: 11px; }
+    .insight { font-size: 12px; padding: 12px 14px; }
+    .logo { width: 38px; height: 38px; font-size: 14px; }
+    .live-badge { font-size: 12px; padding: 5px 12px; }
+  }
+
+  @media (max-width: 400px) {
+    .metrics { grid-template-columns: 1fr; }
+    .metric-val { font-size: 34px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">PC</div>
+    <div>
+      <div class="brand-name">Polanco Exotic Cars</div>
+      <div class="brand-sub">SmartScale AI · Lead Management System</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div style="font-size:13px;color:var(--muted);">May 2026</div>
+    <div class="live-badge"><div class="live-dot"></div> Live · Updated just now</div>
+  </div>
+</div>
+
+<div class="filter-row">
+  <button class="fb active" onclick="setF('week',this)">This week</button>
+  <button class="fb" onclick="setF('month',this)">This month</button>
+  <button class="fb" onclick="setF('quarter',this)">This quarter</button>
+</div>
+
+<div class="metrics">
+  <div class="metric" style="--accent-color:var(--gold);">
+    <div class="metric-label">Total enquiries</div>
+    <div class="metric-val" id="m1">47</div>
+    <div class="metric-change up">↑ 32% vs last week</div>
+  </div>
+  <div class="metric" style="--accent-color:var(--red);">
+    <div class="metric-label">Hot leads</div>
+    <div class="metric-val" id="m2">12</div>
+    <div class="metric-change up">↑ 4 flagged today</div>
+  </div>
+  <div class="metric" style="--accent-color:var(--green);">
+    <div class="metric-label">Avg response time</div>
+    <div class="metric-val" id="m3">4s</div>
+    <div class="metric-change up">↓ Was 6 hours manually</div>
+  </div>
+  <div class="metric" style="--accent-color:var(--blue);">
+    <div class="metric-label">Deals closed</div>
+    <div class="metric-val" id="m4">3</div>
+    <div class="metric-change up">↑ ₦420M revenue this week</div>
+  </div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <div class="card-title">Enquiries by car model</div>
+    <div class="bar-row"><div class="bar-label">Ferrari SF90</div><div class="bar-track"><div class="bar-fill" style="width:88%;background:#E05252;"></div></div><div class="bar-num">18</div></div>
+    <div class="bar-row"><div class="bar-label">Bentley</div><div class="bar-track"><div class="bar-fill" style="width:70%;background:#C9960C;"></div></div><div class="bar-num">14</div></div>
+    <div class="bar-row"><div class="bar-label">Lamborghini</div><div class="bar-track"><div class="bar-fill" style="width:48%;background:#4A90D9;"></div></div><div class="bar-num">8</div></div>
+    <div class="bar-row"><div class="bar-label">Lexus</div><div class="bar-track"><div class="bar-fill" style="width:32%;background:#4CAF8A;"></div></div><div class="bar-num">5</div></div>
+    <div class="bar-row"><div class="bar-label">Other</div><div class="bar-track"><div class="bar-fill" style="width:14%;background:#6B7280;"></div></div><div class="bar-num">2</div></div>
+    <div class="insight"><b>Ferrari SF90</b> accounts for 38% of all enquiries this week — the highest of any model. Prioritise featuring it in posts and inventory updates.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Enquiry source</div>
+    <div class="ch-row">
+      <div class="ch-icon" style="background:rgba(76,175,138,0.15);color:#4CAF8A;">IG</div>
+      <div class="ch-label">Instagram DMs</div>
+      <div class="ch-track"><div class="ch-fill" style="width:85%;background:#4CAF8A;"></div></div>
+      <div class="ch-pct">43%</div>
+    </div>
+    <div class="ch-row">
+      <div class="ch-icon" style="background:rgba(76,175,138,0.1);color:#4CAF8A;">WA</div>
+      <div class="ch-label">WhatsApp</div>
+      <div class="ch-track"><div class="ch-fill" style="width:70%;background:#4CAF8A;"></div></div>
+      <div class="ch-pct">36%</div>
+    </div>
+    <div class="ch-row">
+      <div class="ch-icon" style="background:rgba(74,144,217,0.15);color:#4A90D9;">WB</div>
+      <div class="ch-label">Website chat</div>
+      <div class="ch-track"><div class="ch-fill" style="width:28%;background:#4A90D9;"></div></div>
+      <div class="ch-pct">13%</div>
+    </div>
+    <div class="ch-row">
+      <div class="ch-icon" style="background:rgba(224,152,64,0.15);color:#E09840;">TK</div>
+      <div class="ch-label">TikTok (link)</div>
+      <div class="ch-track"><div class="ch-fill" style="width:18%;background:#E09840;"></div></div>
+      <div class="ch-pct">8%</div>
+    </div>
+    <div class="divider"></div>
+    <div class="card-title" style="margin-bottom:14px;">Daily enquiry trend</div>
+    <div style="position:relative;height:160px;">
+      <canvas id="lineChart" role="img" aria-label="Daily enquiries rising through the week peaking at 14 on Saturday">Mon 4, Tue 8, Wed 6, Thu 11, Fri 9, Sat 14, Sun 7</canvas>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px;">
+  <div class="card-title">Recent leads</div>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Car interest</th>
+        <th>Source</th>
+        <th>Budget</th>
+        <th>Timeline</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Adewale Balogun</td><td>Ferrari SF90</td><td>Instagram</td><td>₦400M+</td><td>Within 2 weeks</td><td><span class="badge bh">Hot</span></td></tr>
+      <tr><td>Chidinma Okafor</td><td>Bentley Continental</td><td>WhatsApp</td><td>₦350M</td><td>This month</td><td><span class="badge bh">Hot</span></td></tr>
+      <tr><td>Emeka Nwosu</td><td>Lamborghini Urus</td><td>Instagram</td><td>₦280M</td><td>30–60 days</td><td><span class="badge bw">Warm</span></td></tr>
+      <tr><td>Folake Adeyemi</td><td>Lexus LX 600</td><td>WhatsApp</td><td>₦85M</td><td>Researching</td><td><span class="badge bn">Nurturing</span></td></tr>
+      <tr><td>Kunle Osinowo</td><td>Bentley Bentayga</td><td>Website</td><td>₦380M</td><td>Completed</td><td><span class="badge bc">Closed</span></td></tr>
+    </tbody>
+  </table></div>
+</div>
+
+<div class="grid3">
+  <div class="card">
+    <div class="card-title">Peak enquiry hours</div>
+    <div style="position:relative;height:160px;">
+      <canvas id="hoursChart" role="img" aria-label="Enquiries by hour, highest between 9pm and 11pm">6am 3, 9am 12, 12pm 8, 3pm 6, 6pm 14, 9pm 22, 12am 9</canvas>
+    </div>
+    <div class="insight"><b>67% of all enquiries</b> arrive after 6pm and on weekends — outside business hours. Before this system, every single one went unanswered.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Hot lead alerts — today</div>
+    <div class="alert-item">
+      <div class="adot" style="background:var(--red);"></div>
+      <div>
+        <div class="a-title">Adewale Balogun — Ferrari SF90</div>
+        <div class="a-sub">Budget: ₦400M+ &nbsp;·&nbsp; Timeline: Within 2 weeks &nbsp;·&nbsp; Instagram DM</div>
+        <div class="a-time">23 minutes ago &nbsp;·&nbsp; Awaiting sales callback</div>
+      </div>
+    </div>
+    <div class="alert-item">
+      <div class="adot" style="background:var(--red);"></div>
+      <div>
+        <div class="a-title">Chidinma Okafor — Bentley Continental</div>
+        <div class="a-sub">Budget: ₦350M &nbsp;·&nbsp; Timeline: This month &nbsp;·&nbsp; WhatsApp</div>
+        <div class="a-time">1 hour ago &nbsp;·&nbsp; Assigned to sales team</div>
+      </div>
+    </div>
+    <div class="alert-item">
+      <div class="adot" style="background:var(--amber);"></div>
+      <div>
+        <div class="a-title">Emeka Nwosu — Lamborghini Urus</div>
+        <div class="a-sub">Budget: ₦280M &nbsp;·&nbsp; Timeline: 30–60 days &nbsp;·&nbsp; Instagram</div>
+        <div class="a-time">Follow-up scheduled for Thursday</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const isDark = true;
+const gridC = 'rgba(255,255,255,0.05)';
+const tickC = 'rgba(255,255,255,0.35)';
+
+const lineChart = new Chart(document.getElementById('lineChart'), {
+  type: 'line',
+  data: {
+    labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+    datasets: [{
+      label: 'Enquiries',
+      data: [4,8,6,11,9,14,7],
+      borderColor: '#C9960C',
+      backgroundColor: 'rgba(201,150,12,0.08)',
+      borderWidth: 2.5,
+      pointRadius: 5,
+      pointBackgroundColor: '#C9960C',
+      pointBorderColor: '#080F1C',
+      pointBorderWidth: 2,
+      fill: true,
+      tension: 0.4
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gridC }, ticks: { color: tickC, font: { size: 12, family: 'DM Sans' } } },
+      y: { grid: { color: gridC }, ticks: { color: tickC, font: { size: 12, family: 'DM Sans' }, stepSize: 4 }, beginAtZero: true }
+    }
+  }
+});
+
+new Chart(document.getElementById('hoursChart'), {
+  type: 'bar',
+  data: {
+    labels: ['6am','9am','12pm','3pm','6pm','9pm','12am'],
+    datasets: [{
+      data: [3,12,8,6,14,22,9],
+      backgroundColor: [
+        'rgba(201,150,12,0.2)','rgba(201,150,12,0.4)','rgba(201,150,12,0.2)',
+        'rgba(201,150,12,0.2)','rgba(201,150,12,0.55)','rgba(201,150,12,1)','rgba(201,150,12,0.4)'
+      ],
+      borderRadius: 5, borderSkipped: false
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: tickC, font: { size: 12, family: 'DM Sans' } } },
+      y: { display: false, beginAtZero: true }
+    }
+  }
+});
+
+const fd = {
+  week:  { m1:'47',  m2:'12',  m3:'4s', m4:'3',  labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], data:[4,8,6,11,9,14,7] },
+  month: { m1:'183', m2:'41',  m3:'4s', m4:'11', labels:['Wk1','Wk2','Wk3','Wk4','Wk5','Wk6'],     data:[22,31,28,35,42,25] },
+  quarter:{ m1:'541',m2:'127', m3:'4s', m4:'34', labels:['January','February','March'],              data:[120,165,256] }
+};
+
+function setF(p, btn) {
+  document.querySelectorAll('.fb').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const d = fd[p];
+  ['m1','m2','m3','m4'].forEach(id => document.getElementById(id).textContent = d[id]);
+  lineChart.data.labels = d.labels;
+  lineChart.data.datasets[0].data = d.data;
+  lineChart.update();
+}
+</script>
+</body>
+</html>
